@@ -17,7 +17,7 @@ export default function AddItem() {
   const fileRef = useRef(null)
   const photoRef = useRef(null)
   const [photo, setPhoto] = useState(null)
-  const [form, setForm] = useState({ name: params.name || '', cat: 'fridge', exp: iso(addDays(7)), qty: 1, unit: 'pcs' })
+  const [form, setForm] = useState({ name: params.name || '', cat: 'fridge', exp: iso(addDays(7)), qty: 1, unit: 'pcs', note: '' })
   const [scan, setScan] = useState({ busy: false, msg: 'Take a photo of the item or its label', note: '' })
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
@@ -50,7 +50,7 @@ export default function AddItem() {
     const name = form.name.trim()
     if (!name) { toast('Enter a food name to add the item.'); return }
     if (!form.exp) { toast('Choose an expiry date.'); return }
-    upsert('items', { id: uid(), name, cat: form.cat, exp: form.exp, qty: `${form.qty} ${form.unit}`, pct: 100, em: emojiFor(name), added: iso(today()), photo })
+    upsert('items', { id: uid(), name, cat: form.cat, exp: form.exp, qty: `${form.qty} ${form.unit}`, pct: 100, em: emojiFor(name), added: iso(today()), photo, note: form.note.trim() || null })
     toast(`${name} added to inventory`)
     back()
   }
@@ -98,6 +98,10 @@ export default function AddItem() {
             <label htmlFor="fu">Unit</label>
             <select id="fu" className="input" value={form.unit} onChange={set('unit')}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select>
           </div>
+        </div>
+        <div className="field">
+          <label htmlFor="fnote">Note <span className="muted">(optional)</span></label>
+          <textarea id="fnote" className="input" rows="3" maxLength={300} placeholder="e.g., Opened on Monday, for Sunday’s dinner" value={form.note} onChange={set('note')} />
         </div>
         <button className="btn" onClick={save}>Add item</button>
       </div>

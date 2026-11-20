@@ -17,6 +17,7 @@ export default function ItemSheet({ id }) {
   const addToShop = useAddToShop()
   const item = data.items.find((x) => x.id === id)
   const [pct, setPct] = useState(item?.pct ?? 0)
+  const [note, setNote] = useState(item?.note || '')
   const photoRef = useRef(null)
   if (!item) return <p className="muted">This item was removed.</p>
 
@@ -28,6 +29,10 @@ export default function ItemSheet({ id }) {
   }
 
   const commit = () => { if (pct !== item.pct) upsert('items', { ...item, pct }) }
+  const saveNote = () => {
+    const n = note.trim() || null
+    if (n !== (item.note || null)) { upsert('items', { ...item, pct, note: n }); toast('Note saved') }
+  }
   const recipes = allRecipes(data).filter((r) => r.ing.some((k) => item.name.toLowerCase().includes(k))).slice(0, 3)
 
   const usedUp = () => {
@@ -49,6 +54,11 @@ export default function ItemSheet({ id }) {
       <label className="small" style={{ fontWeight: 600 }} htmlFor="pct">How much is left? <b>{pct}%</b></label>
       <input id="pct" type="range" min="0" max="100" step="5" value={pct}
         onChange={(e) => setPct(+e.target.value)} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+      <div className="field" style={{ marginTop: 12 }}>
+        <label htmlFor="inote">Note</label>
+        <textarea id="inote" className="input" rows="2" maxLength={300} placeholder="Add a note about this item"
+          value={note} onChange={(e) => setNote(e.target.value)} onBlur={saveNote} />
+      </div>
       {recipes.length > 0 && <>
         <h2 className="sec">Cook it with</h2>
         {recipes.map((r) => (

@@ -51,7 +51,8 @@ Six collections share the same three endpoints:
 // items: food at home
 { "id": "a1", "name": "Milk", "cat": "fridge|freezer|pantry", "exp": "2026-11-12",
   "qty": "1 L", "pct": 60, "em": "🥛", "added": "2026-11-06",
-  "photo": "data:image/jpeg;base64,..." }   // optional; null shows the built-in photo or emoji
+  "photo": "data:image/jpeg;base64,...",    // optional; null shows the built-in photo or emoji
+  "note": "Opened on Monday" }              // optional, up to 300 characters; null when empty
 
 // shop: shopping list
 { "id": "s1", "name": "Tofu", "done": false }
