@@ -6,6 +6,7 @@ import { useUI } from './ui.jsx'
 const StoreCtx = createContext(null)
 const USER_KEY = 'foodwise-user-v1'
 const PREF_KEY = 'foodwise-prefs-v1'
+const DEMO = { email: 'grup33@mdp.jcu.sg', password: 'jcu123' }
 const readJSON = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback } catch { return fallback } }
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 const empty = () => Object.fromEntries(COLLECTIONS.map((c) => [c, []]))
@@ -54,6 +55,12 @@ export function StoreProvider({ children }) {
     await load()
   }, [load])
 
+  /** Shared Group 33 account for people who scan the QR code; creates it on first use. */
+  const demoSignIn = useCallback(async () => {
+    try { await signIn('login', DEMO) }
+    catch (e) { if (e.status === 404) await signIn('register', { ...DEMO, name: 'Group 33' }); else throw e }
+  }, [signIn])
+
   const updateProfile = useCallback(async (patch) => {
     const saved = await api.updateMe(patch)
     setUser((u) => {
@@ -76,7 +83,7 @@ export function StoreProvider({ children }) {
   }, [fail])
 
   return (
-    <StoreCtx.Provider value={{ data, user, prefs, upsert, remove, signIn, updateProfile, logout, setPrefs, reset, reload: load }}>
+    <StoreCtx.Provider value={{ data, user, prefs, upsert, remove, signIn, demoSignIn, updateProfile, logout, setPrefs, reset, reload: load }}>
       {children}
     </StoreCtx.Provider>
   )

@@ -9,12 +9,12 @@ import { useUI } from '../lib/ui.jsx'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function Login() {
-  const { signIn } = useStore()
+  const { signIn, demoSignIn } = useStore()
   const { go, toast } = useUI()
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [showPw, setShowPw] = useState(false)
-  const [busy, setBusy] = useState(null) // which button is working: 'email' | 'google' | 'apple'
+  const [busy, setBusy] = useState(null) // which button is working: 'email' | 'google' | 'apple' | 'demo'
   const [errors, setErrors] = useState({})
   const [ids, setIds] = useState({ google_client_id: null, apple_client_id: null })
   const isNew = mode === 'register'
@@ -97,6 +97,10 @@ export default function Login() {
           <button onClick={() => social('google')} disabled={!!busy}><GoogleIcon />{busy === 'google' ? 'Opening…' : 'Google'}</button>
           <button onClick={() => social('apple')} disabled={!!busy}><AppleIcon />{busy === 'apple' ? 'Opening…' : 'Apple'}</button>
         </div>
+
+        <button className="btn ghost" style={{ marginTop: 12 }} onClick={() => run('demo', demoSignIn)} disabled={!!busy}>
+          {busy === 'demo' ? 'Logging in…' : 'Use the Group 33 demo account'}
+        </button>
 
         <p className="muted small switch-mode">
           {isNew ? 'Already have an account? ' : 'New to FOODWISE? '}
