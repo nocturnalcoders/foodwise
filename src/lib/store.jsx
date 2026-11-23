@@ -6,7 +6,9 @@ import { useUI } from './ui.jsx'
 const StoreCtx = createContext(null)
 const USER_KEY = 'foodwise-user-v1'
 const PREF_KEY = 'foodwise-prefs-v1'
-const DEMO = { email: 'grup33@mdp.jcu.sg', password: 'jcu123' }
+/** Shared Group 33 account, filled in on the Login screen for people who open the app from the QR code (?demo). */
+export const DEMO = { email: 'grup33@mdp.jcu.sg', password: 'jcu123' }
+export const fromQR = (() => { try { return new URLSearchParams(location.search).has('demo') } catch { return false } })()
 const readJSON = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback } catch { return fallback } }
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 const empty = () => Object.fromEntries(COLLECTIONS.map((c) => [c, []]))
@@ -55,7 +57,7 @@ export function StoreProvider({ children }) {
     await load()
   }, [load])
 
-  /** Shared Group 33 account for people who scan the QR code; creates it on first use. */
+  /** Logs in to the demo account, creating it on first use. */
   const demoSignIn = useCallback(async () => {
     try { await signIn('login', DEMO) }
     catch (e) { if (e.status === 404) await signIn('register', { ...DEMO, name: 'Group 33' }); else throw e }

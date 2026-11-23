@@ -3,7 +3,7 @@ import Icon from '../components/Icon.jsx'
 import { AppleIcon, GoogleIcon } from '../components/BrandIcon.jsx'
 import { api, usingBackend } from '../lib/api.js'
 import { appleSignIn, googleSignIn } from '../lib/social.js'
-import { useStore } from '../lib/store.jsx'
+import { DEMO, fromQR, useStore } from '../lib/store.jsx'
 import { useUI } from '../lib/ui.jsx'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -11,15 +11,21 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export default function Login() {
   const { signIn, demoSignIn } = useStore()
   const { go, toast } = useUI()
-  const [mode, setMode] = useState('login')
-  const [form, setForm] = useState({ name: '', email: '', password: '' })
+  const [mode, setModeState] = useState('login')
+  const [form, setForm] = useState({ name: '', email: '', password: '', ...(fromQR && DEMO) })
   const [showPw, setShowPw] = useState(false)
-  const [busy, setBusy] = useState(null) // which button is working: 'email' | 'google' | 'apple' | 'demo'
+  const [busy, setBusy] = useState(null) // which button is working: 'email' | 'google' | 'apple'
   const [errors, setErrors] = useState({})
   const [ids, setIds] = useState({ google_client_id: null, apple_client_id: null })
   const isNew = mode === 'register'
 
   useEffect(() => { api.authConfig().then(setIds).catch(() => {}) }, [])
+  const isDemo = form.email.trim() === DEMO.email && form.password === DEMO.password
+  // Signing up starts from a blank form, not the pre-filled demo account
+  const setMode = (m) => {
+    setModeState(m)
+    if (m === 'register' && isDemo) setForm((f) => ({ ...f, email: '', password: '' }))
+  }
   const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setErrors((x) => ({ ...x, [k]: null })) }
 
   const run = async (which, task) => {
@@ -42,6 +48,7 @@ export default function Login() {
     if (usingBackend && form.password.length < (isNew ? 6 : 1)) err.password = isNew ? 'Use at least 6 characters.' : 'Enter your password.'
     setErrors(err)
     if (Object.keys(err).length) return
+    if (!isNew && isDemo) { run('email', demoSignIn); return }
     const body = { email: form.email.trim(), password: form.password, ...(isNew && { name: form.name.trim() }) }
     run('email', () => signIn(isNew ? 'register' : 'login', body))
   }
@@ -97,10 +104,6 @@ export default function Login() {
           <button onClick={() => social('google')} disabled={!!busy}><GoogleIcon />{busy === 'google' ? 'Opening…' : 'Google'}</button>
           <button onClick={() => social('apple')} disabled={!!busy}><AppleIcon />{busy === 'apple' ? 'Opening…' : 'Apple'}</button>
         </div>
-
-        <button className="btn ghost" style={{ marginTop: 12 }} onClick={() => run('demo', demoSignIn)} disabled={!!busy}>
-          {busy === 'demo' ? 'Logging in…' : 'Use the Group 33 demo account'}
-        </button>
 
         <p className="muted small switch-mode">
           {isNew ? 'Already have an account? ' : 'New to FOODWISE? '}
