@@ -112,6 +112,46 @@ Returns:
 ```
 Ingredient names should be short and lowercase so the app can match them to the inventory.
 
+### `POST /api/ai/receipt`
+Body: `multipart/form-data` with one file field `photo` (a shopping receipt).
+Returns the food on the receipt, at most 30 items. Nothing is saved; the app shows the list and the user adds what is right.
+```json
+{ "items": [{ "name": "Milk", "category": "fridge", "expiry_date": null,
+              "shelf_life_days": 7, "quantity": 2, "unit": "L" }] }
+```
+
+### `GET /api/ai/usage`
+Returns `{ "used_today": 3, "limit": 40 }`. Every AI request counts. Over the limit the AI endpoints return 429.
+
+## The rescue agent
+
+The agent plans meals around food that is about to expire. It reads the household's inventory, meal plan and
+shopping list, then proposes meals and missing ingredients. A plan is a proposal: nothing changes until the user approves it.
+
+### `POST /api/agent/run`
+Starts a run for the user's household. Returns the plan:
+```json
+{ "id": "...", "status": "proposed", "summary": "Two dinners use the chicken and spinach before Tuesday.",
+  "steps": 6, "rejected": 0,
+  "actions": [
+    { "id": "...", "kind": "meal", "status": "proposed", "date": "2026-12-27", "name": "Chicken stir-fry",
+      "emoji": "🍗", "minutes": 25, "ingredients": ["chicken", "spinach"], "steps": ["..."],
+      "uses": ["<item id>"], "uses_names": ["Chicken"] },
+    { "id": "...", "kind": "shop", "status": "proposed", "name": "Ginger" }
+  ] }
+```
+`status` is `empty` when nothing expires soon. A household can start 5 runs a day (429 after that).
+
+### `POST /api/agent/runs/{id}/decide`
+Body: `{ "approve": ["<action id>", ...] }`. Approved meals are saved as a recipe plus a meal on that day, approved
+shopping items go on the shopping list, the rest is dropped. An empty list dismisses the plan. Answering twice returns 409.
+
+### `GET /api/agent/runs`
+The household's last 10 runs, newest first, each with `log`: every tool the agent called, its arguments and the result.
+
+### `GET /api/agent/stats`
+Counts for the household: runs, proposals, approvals, approval rate, expiring items planned.
+
 ## Suggested database tables
 
 ```

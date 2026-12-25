@@ -1,7 +1,10 @@
+import { useEffect, useState } from 'react'
 import Avatar from '../components/Avatar.jsx'
 import Icon from '../components/Icon.jsx'
 import ItemRow from '../components/ItemRow.jsx'
 import RecipeSheet from '../sheets/RecipeSheet.jsx'
+import RescueSheet from '../sheets/RescueSheet.jsx'
+import { api, usingBackend } from '../lib/api.js'
 import { useStore } from '../lib/store.jsx'
 import { useUI } from '../lib/ui.jsx'
 import Thumb from '../components/Thumb.jsx'
@@ -11,8 +14,21 @@ import { addDays, daysLeft, kg, monthStart, sumKg } from '../lib/dates.js'
 
 export default function Home() {
   const { data, user } = useStore()
-  const { go, openSheet } = useUI()
+  const { go, openSheet, toast } = useUI()
+  const [plan, setPlan] = useState(null) // a plan from the rescue agent that still waits for an answer
+  const [busy, setBusy] = useState(false)
   const h = new Date().getHours()
+
+  // The agent may have planned overnight; show that plan when the app opens.
+  useEffect(() => {
+    if (usingBackend) api.agentRuns().then((runs) => setPlan(runs.find((r) => r.status === 'proposed') || null)).catch(() => {})
+  }, [])
+  const show = (run) => openSheet(<RescueSheet run={run} onDone={() => setPlan(null)} />)
+  const makePlan = async () => {
+    setBusy(true)
+    try { const run = await api.agentRun(); setPlan(run.status === 'proposed' ? run : null); show(run) }
+    catch (e) { toast(e.message) } finally { setBusy(false) }
+  }
   const greeting = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
   const cur = sumKg(data.waste, monthStart(0), addDays(1))
   const prev = sumKg(data.waste, monthStart(-1), monthStart(0))
@@ -48,6 +64,12 @@ export default function Home() {
 
       <h2 className="sec">Use these first ({expiring.length})</h2>
       {expiring.length ? <div className="list">{expiring.slice(0, 4).map((i) => <ItemRow key={i.id} item={i} />)}</div> : <p className="muted small">Nothing is close to expiry. Nice work.</p>}
+
+      <button className="aibtn" style={{ marginTop: 14 }} disabled={busy}
+        onClick={() => (plan ? show(plan) : usingBackend ? makePlan() : toast('The AI planner needs the FOODWISE backend.'))}>
+        ✨ <span>{busy ? 'Planning your week…' : plan ? `Your rescue plan is ready (${plan.actions.length} suggestions)` : 'Plan my week around expiring food'}<br />
+          <span className="muted small">{plan ? 'Review it and add what you like' : 'AI plans meals for what expires first. You approve every step.'}</span></span>
+      </button>
 
       {best && (
         <button className="tip" style={{ width: '100%', textAlign: 'left' }} onClick={() => openSheet(<RecipeSheet recipe={best.r} />)}>

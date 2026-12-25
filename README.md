@@ -30,7 +30,7 @@ cp .env.example .env
 VITE_API_URL=https://your-backend-url
 ```
 
-Photo scan, AI recipes and household sharing only work in backend mode.
+Photo scan, receipt scan, AI recipes, the AI meal planner and household sharing only work in backend mode.
 Everything else works in both.
 
 ## Build and upload to a server

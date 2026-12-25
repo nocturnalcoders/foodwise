@@ -141,6 +141,7 @@ svg.brand{width:20px;height:20px;flex-shrink:0}
 .shop input[type=checkbox]{width:20px;height:20px;accent-color:var(--green)}
 .shop span{flex:1}
 .shop.done span{text-decoration:line-through;color:var(--muted)}
+.shop.pick{align-items:flex-start;cursor:pointer}.shop.pick input{margin-top:2px;flex-shrink:0}
 .addline{display:flex;gap:8px;margin-bottom:8px}
 
 /* chart */

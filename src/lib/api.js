@@ -65,6 +65,10 @@ const local = {
   async reset() { cache = seed(); write(); return copy(cache) },
   async scanPhoto() { throw new NeedsBackend('Photo scan') },
   async suggestRecipe() { throw new NeedsBackend('AI recipes') },
+  async scanReceipt() { throw new NeedsBackend('Receipt scan') },
+  async agentRun() { throw new NeedsBackend('The AI planner') },
+  async agentRuns() { return [] },
+  async agentDecide() { throw new NeedsBackend('The AI planner') },
   async getHousehold() { return null },
   async createHousehold() { throw new NeedsBackend('Household sharing') },
   async joinHousehold() { throw new NeedsBackend('Household sharing') },
@@ -92,6 +96,13 @@ const remote = {
     return request('POST', '/api/ai/scan', fd, true)
   },
   suggestRecipe: (items) => request('POST', '/api/ai/recipe', { items }),
+  scanReceipt(file) {
+    const fd = new FormData(); fd.append('photo', file)
+    return request('POST', '/api/ai/receipt', fd, true)
+  },
+  agentRun: () => request('POST', '/api/agent/run'),
+  agentRuns: () => request('GET', '/api/agent/runs'),
+  agentDecide: (id, approve) => request('POST', `/api/agent/runs/${id}/decide`, { approve }),
   getHousehold: () => request('GET', '/api/household'),
   createHousehold: (name) => request('POST', '/api/household', { name }),
   joinHousehold: (code) => request('POST', '/api/household/join', { code }),

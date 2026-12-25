@@ -7,14 +7,17 @@ import { useUI } from '../lib/ui.jsx'
 import { emojiFor } from '../lib/food.js'
 import { foodPhoto, shrinkImage } from '../lib/images.js'
 import Thumb from '../components/Thumb.jsx'
+import ReceiptSheet from '../sheets/ReceiptSheet.jsx'
 import { addDays, iso, today, uid } from '../lib/dates.js'
 
 const UNITS = ['pcs', 'pack', 'L', 'ml', 'kg', 'g']
 
 export default function AddItem() {
   const { upsert } = useStore()
-  const { back, toast, params } = useUI()
+  const { back, toast, params, openSheet } = useUI()
   const fileRef = useRef(null)
+  const receiptRef = useRef(null)
+  const [reading, setReading] = useState(false)
   const photoRef = useRef(null)
   const [photo, setPhoto] = useState(null)
   const [form, setForm] = useState({ name: params.name || '', cat: 'fridge', exp: iso(addDays(7)), qty: 1, unit: 'pcs', note: '' })
@@ -46,6 +49,20 @@ export default function AddItem() {
     }
   }
 
+  const onReceipt = async (file) => {
+    if (!file) return
+    setReading(true)
+    try {
+      // Backend returns { items: [{ name, category, shelf_life_days, quantity, unit }] }
+      const r = await api.scanReceipt(file)
+      if (!r.items?.length) toast('No food found on that receipt. Try another photo.')
+      else openSheet(<ReceiptSheet items={r.items} />)
+    } catch (e) { toast(e.message) } finally {
+      setReading(false)
+      if (receiptRef.current) receiptRef.current.value = ''
+    }
+  }
+
   const save = () => {
     const name = form.name.trim()
     if (!name) { toast('Enter a food name to add the item.'); return }
@@ -65,6 +82,11 @@ export default function AddItem() {
           <Icon name="cam" />{scan.msg}
         </button>
         {scan.note && <p className="note" style={{ textAlign: 'center' }}>{scan.note}</p>}
+        <input ref={receiptRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onReceipt(e.target.files[0])} />
+        <button className="btn ghost sm" style={{ width: '100%', marginTop: 10 }} disabled={reading}
+          onClick={() => (usingBackend ? receiptRef.current.click() : toast('Receipt scan needs the FOODWISE backend.'))}>
+          {reading ? 'Reading your receipt…' : '🧾 Scan a whole receipt instead'}
+        </button>
         <div className="or">or enter manually</div>
         <div className="photo-field">
           <Thumb className="em big" src={photo || foodPhoto(form.name)} em={form.name ? emojiFor(form.name) : '📷'} />
